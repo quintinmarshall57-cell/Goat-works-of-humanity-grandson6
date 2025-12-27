@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Goat Work of Humanity</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{--bg:#fff;--text:#111;--border:#e5e5e5;--card:#fff}
+body.dark{--bg:#111;--text:#fff;--border:#333;--card:#1a1a1a}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 40px;border-bottom:1px solid var(--border)}
+.brand{text-transform:uppercase;letter-spacing:3px;font-weight:700}
+nav a{margin-left:20px;cursor:pointer}
+.products{max-width:1300px;margin:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:32px;padding:40px}
+.card{border:1px solid var(--border);cursor:pointer}
+.card img{width:100%;height:320px;object-fit:cover}
+.info{padding:15px}
+button{padding:10px;background:#000;color:#fff;border:none;cursor:pointer;margin-top:10px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6)}
+.modalContent{background:var(--bg);max-width:560px;margin:80px auto;padding:25px}
+.admin{display:none;max-width:1100px;margin:40px auto;padding:30px;border:1px solid var(--border)}
+input,select{width:100%;padding:10px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:center}
+.cartRow{display:flex;justify-content:space-between;margin-bottom:10px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="brand">Goat Work of Humanity</div>
+ <nav>
+  <a onclick="openCart()">Cart (<span id="cartCount">0</span>)</a>
+  <a onclick="openLogin()">Admin Login</a>
+ </nav>
+</header>
+
+<section class="products" id="products"></section>
+
+<!-- LOGIN -->
+<div class="modal" id="loginModal">
+ <div class="modalContent">
+  <h2>Admin Login</h2>
+  <input id="loginUser" placeholder="Username">
+  <input id="loginPass" type="password" placeholder="Password">
+  <button onclick="login()">Login</button>
+ </div>
+</div>
+
+<!-- PRODUCT -->
+<div class="modal" id="productModal">
+ <div class="modalContent">
+  <img id="pmImg" style="width:100%;height:300px;object-fit:cover">
+  <h2 id="pmName"></h2>
+  <p id="pmPrice"></p>
+  <select id="pmSize"></select>
+  <button onclick="addToCart()">Add to Cart</button>
+  <button onclick="closeProduct()">Close</button>
+ </div>
+</div>
+
+<!-- CART -->
+<div class="modal" id="cartModal">
+ <div class="modalContent">
+  <h2>Your Cart</h2>
+  <div id="cartItems"></div>
+  <p><b>Total: $<span id="cartTotal">0</span></b></p>
+  <button onclick="checkout()">Checkout</button>
+ </div>
+</div>
+
+<!-- ADMIN -->
+<section class="admin" id="admin">
+ <h2>Admin Dashboard</h2>
+ <p><b>Total Sales:</b> <span id="salesCount">0</span></p>
+
+ <h3>Add Product</h3>
+ <input id="pname" placeholder="Name">
+ <input id="pprice" placeholder="Price">
+ <input id="pimage" placeholder="Image URL">
+ <input id="psizes" placeholder="Sizes S,M,L,XL">
+ <button onclick="addProduct()">Add</button>
+
+ <h3>Catalog (Admin Only)</h3>
+ <div id="adminProducts"></div>
+</section>
+
+<script>
+const ADMIN_USER="admin";
+const ADMIN_PASS="goat123";
+
+let products=JSON.parse(localStorage.getItem("products"))||[
+ {name:"Statement Tee",price:45,image:"https://via.placeholder.com/600x800",sizes:["S","M","L","XL"]}
+];
+
+let sales=Number(localStorage.getItem("sales"))||0;
+let cart=[],selected=null,loggedIn=false;
+
+function save(){localStorage.setItem("products",JSON.stringify(products));localStorage.setItem("sales",sales)}
+
+function render(){
+ productsEl.innerHTML="";
+ adminProducts.innerHTML="";
+ products.forEach((p,i)=>{
+  productsEl.innerHTML+=`
+   <div class="card" onclick="openProduct(${i})">
+    <img src="${p.image}">
+    <div class="info"><b>${p.name}</b><br>$${p.price}</div>
+   </div>`;
+  if(loggedIn){
+   adminProducts.innerHTML+=`
+    <div class="row">
+     <input value="${p.name}" onchange="products[${i}].name=this.value">
+     <input value="${p.price}" onchange="products[${i}].price=this.value">
+     <button onclick="deleteProduct(${i})">Delete</button>
+    </div>`;
+  }
+ });
+ save();
+}
+
+function openProduct(i){
+ selected=products[i];
+ pmImg.src=selected.image;
+ pmName.innerText=selected.name;
+ pmPrice.innerText="$"+selected.price;
+ pmSize.innerHTML="";
+ selected.sizes.forEach(s=>pmSize.innerHTML+=`<option>${s}</option>`);
+ productModal.style.display="block";
+}
+function closeProduct(){productModal.style.display="none"}
+
+function addToCart(){
+ const size=pmSize.value;
+ cart.push({...selected,size,qty:1});
+ updateCart();closeProduct();
+}
+
+function updateCart(){
+ cartItems.innerHTML="";
+ let total=0;
+ cart.forEach((c,i)=>{
+  total+=c.price*c.qty;
+  cartItems.innerHTML+=`
+   <div class="cartRow">
+    ${c.name} (${c.size})
+    <button onclick="cart.splice(${i},1);updateCart()">Delete</button>
+   </div>`;
+ });
+ cartTotal.innerText=total;
+ cartCount.innerText=cart.length;
+}
+
+function openCart(){cartModal.style.display="block"}
+
+function checkout(){
+ sales+=cart.length;
+ cart=[];
+ save();
+ updateCart();
+ window.location.href="https://cash.app/$givememoneyeveryday";
+}
+
+function openLogin(){loginModal.style.display="block"}
+
+function login(){
+ if(loginUser.value===ADMIN_USER && loginPass.value===ADMIN_PASS){
+  loggedIn=true;
+  admin.style.display="block";
+  salesCount.innerText=sales;
+  loginModal.style.display="none";
+  render();
+ }else alert("Wrong login");
+}
+
+function addProduct(){
+ products.push({
+  name:pname.value,
+  price:pprice.value,
+  image:pimage.value,
+  sizes:psizes.value.split(",")
+ });
+ render();
+}
+
+function deleteProduct(i){
+ products.splice(i,1);
+ render();
+}
+
+const productsEl=document.getElementById("products");
+const adminProducts=document.getElementById("adminProducts");
+render();
+</script>
+
+</body>
+</html>
